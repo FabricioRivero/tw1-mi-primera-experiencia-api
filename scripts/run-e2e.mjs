@@ -1,12 +1,25 @@
+import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const projectDirectory = fileURLToPath(new URL('../', import.meta.url));
+const testDatabasePort = Number(process.env.TEST_DATABASE_PORT ?? '5437');
+if (
+  !Number.isInteger(testDatabasePort) ||
+  testDatabasePort < 1 ||
+  testDatabasePort > 65535
+) {
+  throw new Error('TEST_DATABASE_PORT debe ser un puerto entre 1 y 65535.');
+}
+
 const databaseUrl =
-  'postgresql://tw1_test_user:tw1_test_password@localhost:5437/tw1_experiencia_test?schema=public';
+  `postgresql://tw1_test_user:tw1_test_password@localhost:${testDatabasePort}/tw1_experiencia_test?schema=public`;
 const environment = {
   ...process.env,
   DATABASE_URL: databaseUrl,
+  INITIAL_ADMIN_EMAIL: 'e2e-admin@ejemplo.invalid',
+  INITIAL_ADMIN_PASSWORD: 'E2E-local-only-Admin-2026!',
+  JWT_SECRET: randomBytes(64).toString('hex'),
   NODE_ENV: 'test',
 };
 const prepareOnly = process.argv[2] === '--prepare-only';

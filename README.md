@@ -110,17 +110,26 @@ npm run lint       # Revisar estilo y errores
 
 Las pruebas e2e usan un PostgreSQL y un volumen Docker separados de la base de
 desarrollo. Un solo comando crea/levanta el contenedor, aplica las migraciones,
-carga el seed y ejecuta las pruebas:
+carga el seed y ejecuta las pruebas. No requiere crear `.env` ni `.env.test`:
 
 ```powershell
 npm run test:e2e
 ```
 
-El proceso usa la base `tw1_experiencia_test` en el puerto `5437`, configurada
-directamente por el comando; no necesita `.env.test` ni modifica la URL de la
-base principal. Para crear/actualizar el contenedor y cargar sus datos sin
-ejecutar todavía las pruebas, usa `npm run test:e2e:prepare`. Para detener el
-contenedor sin borrar su volumen, ejecuta
+El proceso usa la base `tw1_experiencia_test` en el puerto `5437`, separado de
+la base principal. El runner configura las credenciales y un secreto JWT
+efímeros para las pruebas. Si el puerto `5437` ya está ocupado, puedes elegir
+otro puerto libre (por ejemplo, `15437`) en PowerShell:
+
+```powershell
+$env:TEST_DATABASE_PORT = "15437"
+npm run test:e2e
+Remove-Item Env:TEST_DATABASE_PORT
+```
+
+Para crear/actualizar el contenedor y cargar sus datos sin ejecutar todavía las
+pruebas, usa `npm run test:e2e:prepare`. Para detener el contenedor sin borrar
+su volumen, ejecuta
 `docker compose --profile test stop postgres-test`.
 
 ## Organización del código
