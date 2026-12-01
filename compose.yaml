@@ -1,21 +1,41 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: pasantias-mvp-postgres
+    container_name: tw1-experiencia-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: pasantias_mvp
-      POSTGRES_USER: pasantias_user
-      POSTGRES_PASSWORD: pasantias_password
+      POSTGRES_DB: tw1_experiencia
+      POSTGRES_USER: tw1_user
+      POSTGRES_PASSWORD: tw1_password
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres_experiencia_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tw1_user -d tw1_experiencia"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-test:
+    image: postgres:17-alpine
+    container_name: tw1-experiencia-postgres-test
+    profiles: ["test"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tw1_experiencia_test
+      POSTGRES_USER: tw1_test_user
+      POSTGRES_PASSWORD: tw1_test_password
     ports:
       - "5437:5432"
     volumes:
-      - pasantias_mvp_data:/var/lib/postgresql/data
+      - postgres_experiencia_test_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pasantias_user -d pasantias_mvp"]
+      test: ["CMD-SHELL", "pg_isready -U tw1_test_user -d tw1_experiencia_test"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  pasantias_mvp_data:
+  postgres_experiencia_data:
+  postgres_experiencia_test_data:

@@ -1,7 +1,8 @@
 export interface UsuarioAutenticado {
   sub: number;
   email: string;
-  rol: 'ADMIN' | 'CANDIDATO' | 'ORGANIZACION';
+  rol: string;
+  jti?: string;
   iat?: number;
   exp?: number;
 }

@@ -4,34 +4,42 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Ip,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBody,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiExtraModels,
+  ApiForbiddenResponse,
+  ApiInternalServerErrorResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
-import { CurrentUser } from './current-user.decorator.js';
 import { AuthService } from './auth.service.js';
-import { JwtAuthGuard } from './jwt-auth.guard.js';
-import type { UsuarioAutenticado } from './interfaces/usuario-autenticado.interface.js';
 import { LoginDto } from './dto/login.dto.js';
-import { RegistroCandidatoDto } from './dto/registro-candidato.dto.js';
-import { RegistroOrganizacionDto } from './dto/registro-organizacion.dto.js';
+import { RegistrarCandidatoDto } from './dto/registrar-candidato.dto.js';
+import { RegistrarOrganizacionDto } from './dto/registrar-organizacion.dto.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { PermissionsGuard } from './guards/permissions.guard.js';
+import { Permissions } from './authorization/permissions.decorator.js';
+import { CurrentUser } from './current-user.decorator.js';
+import type { UsuarioAutenticado } from './interfaces/usuario-autenticado.interface.js';
 import {
-  AUTHENTICATED_ACCESS,
-  PUBLIC_ACCESS,
-} from '../common/swagger/role-docs.js';
-import {
-  LoginRespuestaDto,
-  UsuarioRespuestaDto,
-} from '../common/swagger/responses.dto.js';
+  EJEMPLO_LOGIN,
+  EJEMPLO_REGISTRO_CANDIDATO,
+  EJEMPLO_REGISTRO_ORGANIZACION,
+  EJEMPLO_SESION_ORGANIZACION,
+} from './auth.swagger-examples.js';
 
 @ApiTags('Autenticación')
 @Controller('auth')
@@ -40,87 +48,107 @@ export class AuthController {
 
   @Post('registro/candidato')
   @ApiOperation({
-    summary: 'Registrar una cuenta de candidato',
-    description: `${PUBLIC_ACCESS}\n\n**Body obligatorio:** email, password (12–72 caracteres), nombres y apellidos. El rol se asigna como CANDIDATO; no se acepta rol en el body. Devuelve el usuario creado sin la contraseña.`,
+    summary: 'Registrar una cuenta y perfil base de candidato',
+    description:
+      'Crea la cuenta con correo, contraseña, nombres, apellidos y teléfono opcional. Los demás datos del perfil se completan después de iniciar sesión en PATCH /api/v1/candidatos/me.',
   })
   @ApiCreatedResponse({
     description: 'Cuenta y perfil de candidato creados.',
-    schema: {
-      example: {
-        mensaje: 'Cuenta creada correctamente.',
-        usuario: {
-          id: 12,
-          email: 'ana@ejemplo.com',
-          rol: 'CANDIDATO',
-          nombres: 'Ana María',
-          apellidos: 'Pérez Gómez',
-        },
-      },
-    },
+    schema: { example: EJEMPLO_REGISTRO_CANDIDATO },
   })
-  @ApiBadRequestResponse({ description: 'Body inválido o campos adicionales.' })
+  @ApiBadRequestResponse({ description: 'Datos inválidos.' })
   @ApiConflictResponse({ description: 'El correo ya está registrado.' })
-  registrarCandidato(@Body() dto: RegistroCandidatoDto) {
-    return this.auth.registrarCandidato(dto);
+  @ApiTooManyRequestsResponse({
+    description: 'El límite de registros por IP fue alcanzado.',
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Error interno del servidor.',
+  })
+  registrarCandidato(@Body() dto: RegistrarCandidatoDto, @Ip() ip: string) {
+    return this.auth.registrarCandidato(dto, ip);
   }
 
   @Post('registro/organizacion')
+  @ApiExtraModels(RegistrarOrganizacionDto)
+  @ApiBody({
+    schema: { $ref: getSchemaPath(RegistrarOrganizacionDto) },
+  })
   @ApiOperation({
-    summary: 'Registrar una cuenta de organización',
-    description: `${PUBLIC_ACCESS}\n\n**Body obligatorio:** email, password (12–72 caracteres) y nombre de la organización. El rol se asigna como ORGANIZACION; no se acepta rol en el body. El MVP no incluye aprobación administrativa.`,
+    summary: 'Registrar una organización pendiente de verificación',
+    description:
+      'Crea la cuenta, el perfil y la solicitud inicial de verificación de una organización. Todos los campos del formulario son obligatorios, incluidos los catálogos de documentos: registro legal, representación legal y constancia del NIT. La cuenta queda ACTIVA y la organización PENDIENTE_DE_VERIFICACION.',
   })
   @ApiCreatedResponse({
-    description: 'Cuenta y perfil de organización creados.',
-    schema: {
-      example: {
-        mensaje: 'Cuenta creada correctamente.',
-        usuario: {
-          id: 13,
-          email: 'talento@empresa.com',
-          rol: 'ORGANIZACION',
-          nombreOrganizacion: 'Empresa Ejemplo S.R.L.',
-        },
-      },
-    },
+    description: 'Cuenta y organización creadas.',
+    schema: { example: EJEMPLO_REGISTRO_ORGANIZACION },
   })
-  @ApiBadRequestResponse({ description: 'Body inválido o campos adicionales.' })
-  @ApiConflictResponse({ description: 'El correo ya está registrado.' })
-  registrarOrganizacion(@Body() dto: RegistroOrganizacionDto) {
-    return this.auth.registrarOrganizacion(dto);
+  @ApiBadRequestResponse({
+    description: 'Datos inválidos o documento no válido.',
+  })
+  @ApiConflictResponse({ description: 'El correo o NIT ya está registrado.' })
+  @ApiTooManyRequestsResponse({
+    description: 'El límite de registros por IP fue alcanzado.',
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Error interno del servidor.',
+  })
+  registrarOrganizacion(
+    @Body() dto: RegistrarOrganizacionDto,
+    @Ip() ip: string,
+  ) {
+    return this.auth.registrarOrganizacion(dto, ip);
   }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Iniciar sesión',
-    description: `${PUBLIC_ACCESS}\n\nEnvía email y password. La respuesta incluye un JWT Bearer válido durante 3600 segundos y el rol asignado. El administrador no se registra aquí: se crea mediante el seed.`,
+    summary: 'Iniciar sesión y obtener un JWT',
+    description:
+      'Envía el correo y su contraseña. Una organización pendiente de verificación puede iniciar sesión; la verificación se requiere para publicar oportunidades.',
   })
   @ApiOkResponse({
     description:
-      'Sesión iniciada. Usa access_token en el botón Authorize de Swagger.',
-    type: LoginRespuestaDto,
+      'Sesión iniciada. Usa access_token como Bearer en rutas protegidas.',
+    schema: { example: EJEMPLO_LOGIN },
   })
-  @ApiBadRequestResponse({ description: 'Body inválido o campos adicionales.' })
-  @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos.' })
-  login(@Body() dto: LoginDto) {
-    return this.auth.login(dto);
+  @ApiBadRequestResponse({ description: 'Falta el correo o contraseña.' })
+  @ApiUnauthorizedResponse({ description: 'Credenciales incorrectas.' })
+  @ApiForbiddenResponse({
+    description:
+      'La cuenta está suspendida. Si fue por rechazo de verificación, el mensaje incluye las observaciones del administrador.',
+  })
+  @ApiTooManyRequestsResponse({
+    description:
+      'El límite por IP o los intentos fallidos por correo fueron alcanzados.',
+  })
+  login(@Body() dto: LoginDto, @Ip() ip: string) {
+    return this.auth.login(dto, ip);
   }
 
   @Get('me')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('auth:sesion')
   @ApiBearerAuth()
   @ApiOperation({
-    summary: 'Consultar la cuenta autenticada',
-    description: `${AUTHENTICATED_ACCESS}\n\nNo requiere ID en la ruta. Devuelve id, email, rol y los datos básicos del perfil asociado; nunca incluye passwordHash.`,
+    summary: 'Consultar la sesión autenticada',
+    description:
+      'Devuelve el ID público, correo, rol y estado de la cuenta autenticada. Para organizaciones también devuelve estadoVerificacion.',
   })
   @ApiOkResponse({
-    description: 'Cuenta y perfil actuales.',
-    type: UsuarioRespuestaDto,
-  })
-  @ApiUnauthorizedResponse({
-    description: 'Falta un Bearer token válido o expiró.',
+    schema: { example: EJEMPLO_SESION_ORGANIZACION },
   })
   me(@CurrentUser() user: UsuarioAutenticado) {
-    return this.auth.me(user.sub);
+    return this.auth.obtenerSesion(user.sub);
+  }
+
+  @Post('logout')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('auth:sesion')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Token revocado.' })
+  @ApiOperation({ summary: 'Cerrar sesión y revocar el token actual' })
+  async logout(@CurrentUser() user: UsuarioAutenticado): Promise<void> {
+    await this.auth.cerrarSesion(user);
   }
 }

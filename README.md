@@ -1,111 +1,135 @@
-# API de pasantías — MVP
+# Mi Primera Experiencia API
 
-Proyecto educativo reducido a los flujos principales de la plataforma, con una estructura modular similar a la API de tareas de clase: NestJS, DTOs validados, PostgreSQL, Prisma, JWT, roles/permisos y Swagger.
+API REST de pasantías y primer empleo con NestJS, PostgreSQL y Prisma.
+Swagger: `http://localhost:3000/api/docs`.
 
-## Alcance del negocio
+## Inicio rápido (Windows)
 
-- **Administrador:** administra el catálogo de áreas/categorías. La cuenta inicial se crea desde variables de entorno; no hay registro público de administradores.
-- **Organización:** registra su cuenta, publica y administra únicamente sus propias ofertas, y revisa sus postulaciones.
-- **Candidato:** registra su cuenta, consulta ofertas y puede postular una sola vez históricamente a cada oferta.
-- Una oferta solo acepta postulaciones mientras está `ABIERTA` y su fecha límite no ha pasado.
-- La organización avanza una postulación de `ENVIADA` a `EN_REVISION` y luego a `SELECCIONADA` o `NO_SELECCIONADA`. Solo la organización dueña de la oferta puede hacerlo.
-- El candidato responde a una selección con `ACEPTADA` o `RECHAZO_LA_OFERTA`. Puede retirar postulaciones `ENVIADA` o `EN_REVISION`; el registro se conserva como `RETIRADA`.
-- La cantidad de selecciones/aceptaciones no puede superar las vacantes publicadas. Una oferta no se elimina si ya tiene postulaciones.
-- Las ofertas vencidas dejan de aparecer en las consultas públicas, pero no se cierran automáticamente.
+Requisitos: Node.js 22, npm y Docker Desktop.
 
-Quedan fuera del MVP: verificación de organizaciones, denuncias/moderación, entrevistas, invitaciones, notificaciones, documentos, perfiles académicos extensos y almacenamiento de archivos.
-
-## Módulos de NestJS
-
-- `auth`: registro de candidatos/organizaciones, inicio de sesión y consulta de la sesión actual.
-- `candidatos`: postular, consultar postulaciones propias, responder a una selección y retirar una postulación.
-- `organizaciones`: administrar ofertas propias y revisar/cambiar el estado de sus postulaciones.
-- `administracion`: crear, actualizar y eliminar categorías con permisos de ADMIN.
-- `ofertas`, `postulaciones` y `categorias`: lógica de dominio y consultas compartidas por esos módulos.
-
-Esta separación organiza las responsabilidades por actor sin duplicar endpoints ni cambiar las reglas del negocio.
-
-## Requisitos
-
-- Node.js 22 LTS o posterior compatible con las dependencias.
-- npm.
-- Docker Desktop o Docker Engine con Docker Compose.
-
-## Preparación en Windows
-
-1. Copia `.env.example` a `.env`.
-2. Genera un secreto aleatorio para `JWT_SECRET` desde PowerShell:
-
-   ```powershell
-   $bytes = New-Object byte[] 32
-   $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-   $rng.GetBytes($bytes)
-   [Convert]::ToBase64String($bytes)
-   $rng.Dispose()
-   ```
-
-   Copia el resultado en `JWT_SECRET` dentro de `.env`. También define `ADMIN_PASSWORD` (12–72 caracteres). No compartas ni subas `.env`.
-3. Instala dependencias:
-
-   ```powershell
-   npm install
-   ```
-
-4. Inicia PostgreSQL:
-
-   ```powershell
-   docker compose up -d
-   ```
-
-5. Genera y valida Prisma, crea las tablas y carga roles, permisos, categorías y el admin:
-
-   ```powershell
-   npm run prisma:generate
-   npm run prisma:validate
-   npm run prisma:migrate
-   npm run db:seed
-   ```
-
-6. Inicia la API:
-
-   ```powershell
-   npm run start:dev
-   ```
-
-API: `http://localhost:3000/api/v1`  
-Swagger UI: `http://localhost:3000/api/docs`
-
-La base de datos de Compose usa el puerto `5437` para no interferir con otros proyectos locales.
-
-## Datos iniciales del seed
-
-El seed crea los roles `ADMIN`, `CANDIDATO` y `ORGANIZACION`, y las categorías Tecnología, Administración y Marketing. La cuenta de administrador se crea con las variables de `.env`; puedes usar estos valores de ejemplo:
-
-```env
-ADMIN_EMAIL="admin@pasantias.local"
-ADMIN_PASSWORD="Contraseña-admin-2026!"
-```
-
-Inicia sesión con ese correo y contraseña en `POST /api/v1/auth/login`. Si configuraste otros valores, usa los de tu `.env`. El seed no cambia la contraseña de una cuenta admin que ya exista.
-
-## Flujo rápido para la exposición
-
-1. En Swagger, registra un candidato en `POST /api/v1/auth/registro/candidato` y una organización en `POST /api/v1/auth/registro/organizacion`.
-2. Inicia sesión con cada cuenta en `POST /api/v1/auth/login`; pulsa **Authorize** y pega el token devuelto como Bearer.
-3. Inicia sesión con el correo y contraseña configurados en `ADMIN_EMAIL` y `ADMIN_PASSWORD`; crea un área con `POST /api/v1/categorias`.
-4. Con token de organización, crea una oferta en `POST /api/v1/ofertas`.
-5. Con token de candidato, lista ofertas y crea una postulación en `POST /api/v1/ofertas/{ofertaId}/postulaciones`.
-6. La organización consulta sus candidatos y cambia el estado; el candidato responde a una selección.
-
-Las contraseñas no se devuelven en las respuestas y se guardan con hash bcrypt. La API habilita CORS y aplica Rate Limiting global (100 peticiones por minuto por IP) como medidas básicas de seguridad. Los cuerpos desconocidos y los campos fuera del DTO se rechazan.
-
-## Verificación
+Desde la carpeta del proyecto, ejecuta:
 
 ```powershell
-npm run build
-npm run lint
-npm test
+npm ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up -d
 npm run prisma:validate
+npm run prisma:generate
+npm run prisma:migrate
+npm run db:seed
+npm run start:dev
 ```
 
-Las credenciales de `.env.example` son únicamente valores locales de ejemplo. Usa credenciales y secretos propios en cada entorno.
+La API queda disponible en `http://localhost:3000/api/v1`. El seed crea los
+roles, permisos, catálogos, cuentas y oportunidades de ejemplo de abajo. Las
+organizaciones demo quedan verificadas para que sus oportunidades aparezcan en
+el listado público. Si ya existe una cuenta de ejemplo, el seed no cambia su
+contraseña.
+
+Antes de iniciar la API, reemplaza `JWT_SECRET` en `.env` por un valor aleatorio
+propio; por ejemplo, genera uno con
+`node -e "console.log(require('node:crypto').randomBytes(64).toString('hex'))"`.
+El valor de `.env.example` es deliberadamente inválido y la API no inicia con
+ese marcador. `CORS_ORIGINS` acepta orígenes exactos separados por coma; vacío
+mantiene CORS deshabilitado. No uses `*`.
+
+## Autorización
+
+Las rutas privadas requieren un JWT y el permiso correspondiente al rol actual.
+Los permisos se consultan en la base de datos en cada solicitud, por lo que un
+permiso retirado deja de surtir efecto inmediatamente; si cambia el rol de una
+cuenta, sus JWT anteriores dejan de ser válidos. Las operaciones que dependen
+de la propiedad de una oferta, postulación o perfil también conservan esa
+comprobación en sus servicios.
+
+## Límites de autenticación y fechas
+
+El login admite hasta 10 solicitudes por IP cada 15 minutos, además del límite
+existente de cinco intentos fallidos por correo en 15 minutos. El registro
+admite hasta cinco solicitudes por IP cada hora. Los contadores se guardan en
+PostgreSQL y no requieren una dependencia adicional. Si la API está detrás de
+un proxy, configura el proxy y su confianza en el despliegue antes de confiar
+en direcciones reenviadas por cabeceras.
+
+Las fechas límite de las ofertas se envían como `YYYY-MM-DD` y corresponden al
+día civil de Bolivia (`America/La_Paz`); el último día es inclusivo hasta las
+23:59:59.999 hora local. La API almacena el instante equivalente en UTC.
+
+## Cuentas de ejemplo
+
+| Perfil         | Correo                                   | Contraseña                                  |
+| -------------- | ---------------------------------------- | ------------------------------------------- |
+| Administrador  | Valor de `INITIAL_ADMIN_EMAIL` en `.env` | Valor de `INITIAL_ADMIN_PASSWORD` en `.env` |
+| Postulante     | `postulante@ejemplo.com`                 | `Postulante-2026!`                          |
+| Organización   | `organizacion@ejemplo.com`               | `Organizacion-2026!`                        |
+| Organización 2 | `organizacion2@ejemplo.com`              | `Organizacion2-2026!`                       |
+
+El seed también publica estas oportunidades abiertas:
+
+- Pasantía de desarrollo de software, de Organización Tecnológica Demo.
+- Asistente de apoyo educativo, de Fundación Educación Demo.
+
+La pasantía solicita el CV; la segunda oportunidad no solicita documentos.
+
+En Swagger, ejecuta `POST /api/v1/auth/login`. Por ejemplo:
+
+```json
+{
+  "correo": "postulante@ejemplo.com",
+  "password": "Postulante-2026!"
+}
+```
+
+Para las otras cuentas, usa el correo y la contraseña de la tabla. Pulsa
+**Authorize** en Swagger y pega el token devuelto por el login para probar las
+rutas protegidas.
+
+El administrador inicial no tiene credenciales fijas en el código: el seed lo
+crea con `INITIAL_ADMIN_EMAIL` y `INITIAL_ADMIN_PASSWORD` configurados en `.env`.
+Si esa cuenta ya existe, el seed no cambia su contraseña.
+
+Estas credenciales son solo para desarrollo. El seed omite las cuentas de
+postulante y organización cuando `NODE_ENV=production`; no ejecutes el seed ni
+uses las credenciales de ejemplo en producción. Si ya tenías un `.env`, revisa
+`INITIAL_ADMIN_EMAIL` y `INITIAL_ADMIN_PASSWORD`: el seed no cambia la
+contraseña de un administrador existente.
+
+## Comandos esenciales
+
+```powershell
+npm run start:dev  # Iniciar API en desarrollo
+npm run swagger:schemas # Regenerar esquemas de respuesta de Swagger
+npm run build      # Compilar
+npm test           # Pruebas unitarias
+npm run test:e2e   # Pruebas e2e aisladas (requieren la BD de pruebas)
+npm run typecheck  # Verificar tipos incluyendo pruebas
+npm run lint       # Revisar estilo y errores
+```
+
+## Pruebas e2e con base de datos aislada
+
+Las pruebas e2e usan un PostgreSQL y un volumen Docker separados de la base de
+desarrollo. Un solo comando crea/levanta el contenedor, aplica las migraciones,
+carga el seed y ejecuta las pruebas:
+
+```powershell
+npm run test:e2e
+```
+
+El proceso usa la base `tw1_experiencia_test` en el puerto `5437`, configurada
+directamente por el comando; no necesita `.env.test` ni modifica la URL de la
+base principal. Para crear/actualizar el contenedor y cargar sus datos sin
+ejecutar todavía las pruebas, usa `npm run test:e2e:prepare`. Para detener el
+contenedor sin borrar su volumen, ejecuta
+`docker compose --profile test stop postgres-test`.
+
+## Organización del código
+
+`src/main.ts` contiene solo el arranque de la aplicación y sus ajustes globales.
+La configuración y presentación de Swagger vive en
+`src/common/swagger/swagger.setup.ts`. Los ejemplos OpenAPI se mantienen en
+archivos `*.swagger-examples.ts` junto a cada módulo y los controllers solo los
+referencian. Los DTOs y sus validaciones deben vivir en `dto/`, no dentro de un
+controller.
+
+Para detener PostgreSQL sin borrar los datos: `docker compose down`.

@@ -1,212 +1,236 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
-  ParseIntPipe,
+  ParseUUIDPipe,
   Patch,
   Post,
+  Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
-  ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiConflictResponse,
-  ApiCreatedResponse,
-  ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
-  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator.js';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import type { UsuarioAutenticado } from '../auth/interfaces/usuario-autenticado.interface.js';
-import { Roles } from '../authorization/roles.decorator.js';
-import { RolesGuard } from '../authorization/roles.guard.js';
-import { ORGANIZATION_ACCESS } from '../common/swagger/role-docs.js';
+import { Permissions } from '../auth/authorization/permissions.decorator.js';
+import { PermissionsGuard } from '../auth/guards/permissions.guard.js';
+import { EstadoVerificacion } from '../generated/prisma/enums.js';
+import { CrearDocumentoSimuladoDto } from '../candidatos/dto/item-perfil.dto.js';
 import {
-  OfertaRespuestaDto,
-  PostulacionRespuestaDto,
-} from '../common/swagger/responses.dto.js';
-import { ActualizarOfertaDto, CrearOfertaDto } from '../ofertas/dto/crear-oferta.dto.js';
-import { OfertasService } from '../ofertas/ofertas.service.js';
-import { CambiarEstadoDto } from '../postulaciones/dto/cambiar-estado.dto.js';
-import { PostulacionesService } from '../postulaciones/postulaciones.service.js';
+  ActualizarOrganizacionDto,
+  EnviarVerificacionDto,
+  ResolverVerificacionDto,
+} from './dto/organizacion.dto.js';
+import { OrganizacionesService } from './organizaciones.service.js';
+import { FiltroVerificacionDto } from './dto/filtro-verificacion.dto.js';
 
 @ApiTags('Organizaciones')
-@Controller()
-@UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth()
-@ApiUnauthorizedResponse({
-  description: 'Falta un Bearer token válido o expiró.',
-})
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Permissions('organizaciones:administrar')
+@Controller('organizaciones/me')
 export class OrganizacionesController {
-  constructor(
-    private readonly ofertas: OfertasService,
-    private readonly postulaciones: PostulacionesService,
-  ) {}
+  constructor(private readonly organizaciones: OrganizacionesService) {}
 
-  @Get('organizaciones/me/ofertas')
-  @Roles('ORGANIZACION')
+  @Get()
   @ApiOperation({
-    summary: 'Listar las ofertas propias de la organización',
-    description: `${ORGANIZATION_ACCESS}\n\nNo se envía ID de organización: se obtiene del token. Devuelve todas las ofertas propias, incluidas las cerradas o vencidas.`,
+    summary: 'Consultar el perfil de la organización autenticada',
   })
-  @ApiOkResponse({
-    description: 'Arreglo de ofertas propias; puede estar vacío.',
-    type: [OfertaRespuestaDto],
-  })
-  @ApiForbiddenResponse({
-    description: 'El rol autenticado no es ORGANIZACION.',
-  })
-  listarMisOfertas(@CurrentUser() user: UsuarioAutenticado) {
-    return this.ofertas.listarPropias(user.sub);
+  obtener(@CurrentUser() user: UsuarioAutenticado) {
+    return this.organizaciones.obtener(user.sub);
   }
 
-  @Post('ofertas')
-  @Roles('ORGANIZACION')
+  @Patch()
   @ApiOperation({
-    summary: 'Publicar una oferta de pasantía',
-    description: `${ORGANIZATION_ACCESS}\n\n**Body obligatorio:** titulo, descripcion, categoriaId existente (consulta GET /api/v1/categorias para obtenerlo), modalidad, ubicacion, vacantes y fechaLimite. El ID de organización, estado ABIERTA y fechas de auditoría los define el servidor; no los envíes. La fecha límite debe ser hoy o posterior.`,
-  })
-  @ApiCreatedResponse({
-    description: 'Oferta creada y abierta.',
-    type: OfertaRespuestaDto,
-  })
-  @ApiBadRequestResponse({
-    description: 'Body inválido, categoría inexistente o fecha límite pasada.',
-  })
-  @ApiForbiddenResponse({
-    description: 'El rol autenticado no es ORGANIZACION.',
-  })
-  @ApiNotFoundResponse({
-    description: 'No se encontró el perfil de organización.',
-  })
-  crearOferta(
-    @Body() dto: CrearOfertaDto,
-    @CurrentUser() user: UsuarioAutenticado,
-  ) {
-    return this.ofertas.crear(user.sub, dto);
-  }
-
-  @Patch('ofertas/:id')
-  @Roles('ORGANIZACION')
-  @ApiOperation({
-    summary: 'Actualizar o cerrar una oferta propia',
-    description: `${ORGANIZATION_ACCESS}\n\n**ID:** entero de la oferta. **Body PATCH:** todos los campos son opcionales; envía solo lo que cambias y el body no puede estar vacío. estado admite ABIERTA o CERRADA. Una oferta cerrada es terminal y no se puede volver a editar o abrir. Las vacantes no pueden ser menores que las selecciones o aceptaciones existentes.`,
-  })
-  @ApiParam({ name: 'id', type: Number, example: 5 })
-  @ApiOkResponse({
-    description: 'Oferta actualizada.',
-    type: OfertaRespuestaDto,
-  })
-  @ApiBadRequestResponse({
-    description: 'ID, campo, categoría o fecha inválidos.',
-  })
-  @ApiForbiddenResponse({
-    description: 'El rol autenticado no es ORGANIZACION.',
-  })
-  @ApiNotFoundResponse({
-    description: 'La oferta no existe o no pertenece a esta organización.',
-  })
-  @ApiConflictResponse({
+    summary: 'Actualizar el perfil de la organización propia',
     description:
-      'La oferta ya está cerrada, las vacantes son insuficientes o hubo un cambio concurrente.',
+      'Antes de la verificación se pueden modificar todos los campos del perfil. Una organización verificada solo puede cambiar correoInstitucional, telefono, ciudadId y representante; los cambios a razón social, tipo, rubro o NIT se rechazan.',
   })
-  actualizarOferta(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: ActualizarOfertaDto,
+  actualizar(
     @CurrentUser() user: UsuarioAutenticado,
+    @Body() dto: ActualizarOrganizacionDto,
   ) {
-    return this.ofertas.actualizar(user.sub, id, dto);
+    return this.organizaciones.actualizar(user.sub, dto);
   }
 
-  @Delete('ofertas/:id')
-  @Roles('ORGANIZACION')
-  @HttpCode(HttpStatus.OK)
+  @Get('documentos')
   @ApiOperation({
-    summary: 'Eliminar una oferta propia sin postulaciones',
-    description: `${ORGANIZATION_ACCESS}\n\n**ID:** entero de la oferta. Solo se elimina si todavía no tiene postulaciones; si ya las tiene, cierra la oferta con PATCH /api/v1/ofertas/{id} para conservar el historial.`,
+    summary: 'Listar los documentos registrados por la organización',
+    description:
+      'Devuelve metadatos de documentos simulados; no contiene archivos descargables.',
   })
-  @ApiParam({ name: 'id', type: Number, example: 5 })
-  @ApiOkResponse({
-    description: 'Oferta eliminada.',
-    schema: { example: { mensaje: 'Oferta eliminada.', id: 5 } },
-  })
-  @ApiBadRequestResponse({ description: 'ID inválido.' })
-  @ApiForbiddenResponse({
-    description: 'El rol autenticado no es ORGANIZACION.',
-  })
-  @ApiNotFoundResponse({
-    description: 'La oferta no existe o no pertenece a esta organización.',
-  })
-  @ApiConflictResponse({
-    description: 'La oferta tiene postulaciones y debe conservarse.',
-  })
-  eliminarOferta(
-    @Param('id', ParseIntPipe) id: number,
-    @CurrentUser() user: UsuarioAutenticado,
-  ) {
-    return this.ofertas.eliminar(user.sub, id);
+  listarDocumentos(@CurrentUser() user: UsuarioAutenticado) {
+    return this.organizaciones.listarDocumentos(user.sub);
   }
 
-  @Get('ofertas/:ofertaId/postulaciones')
-  @Roles('ORGANIZACION')
+  @Put('documentos/:docId')
   @ApiOperation({
-    summary: 'Listar candidatos postulados a una oferta propia',
-    description: `${ORGANIZATION_ACCESS}\n\n**ofertaId:** entero de una oferta propia. Cada elemento incluye estado, fecha, resumen de oferta y nombres del candidato; no expone email ni datos de otras postulaciones.`,
+    summary: 'Reemplazar un documento propio antes de la verificación',
+    description:
+      'Reemplaza los metadatos del documento indicado; no carga un archivo real. Solo se permite antes de que la organización esté verificada y no puede duplicar el tipo de otro documento.',
   })
-  @ApiParam({ name: 'ofertaId', type: Number, example: 5 })
-  @ApiOkResponse({
-    description: 'Arreglo de postulaciones de esa oferta.',
-    type: [PostulacionRespuestaDto],
+  @ApiParam({
+    name: 'docId',
+    format: 'uuid',
+    description:
+      'ID del documento propio, tomado de content[].id en GET /api/v1/organizaciones/me/documentos.',
   })
-  @ApiBadRequestResponse({ description: 'ID de oferta inválido.' })
-  @ApiForbiddenResponse({
-    description: 'Solo una organización puede consultar esta ruta.',
-  })
-  @ApiNotFoundResponse({
-    description: 'La oferta no existe o no pertenece a esta organización.',
-  })
-  listarPostulaciones(
-    @Param('ofertaId', ParseIntPipe) ofertaId: number,
+  reemplazarDocumento(
     @CurrentUser() user: UsuarioAutenticado,
+    @Param('docId', ParseUUIDPipe) docId: string,
+    @Body() dto: CrearDocumentoSimuladoDto,
   ) {
-    return this.postulaciones.listarPorOferta(user.sub, ofertaId);
+    return this.organizaciones.reemplazarDocumento(user.sub, docId, dto);
   }
 
-  @Patch('postulaciones/:id/estado')
-  @Roles('ORGANIZACION')
+  @Post('verificacion')
   @ApiOperation({
-    summary: 'Avanzar el estado de una postulación',
-    description: `${ORGANIZATION_ACCESS}\n\n**id:** entero de la postulación. **Body obligatorio:** estado = EN_REVISION, SELECCIONADA o NO_SELECCIONADA. Transiciones permitidas: ENVIADA → EN_REVISION/NO_SELECCIONADA; EN_REVISION → SELECCIONADA/NO_SELECCIONADA. La selección está limitada por las vacantes de la oferta. Solo puede modificarla la organización dueña.`,
+    summary: 'Reenviar una solicitud después de corregir documentos',
+    description:
+      'La primera solicitud se crea automáticamente al registrar la organización. Usa este endpoint solo después de que el administrador haya solicitado correcciones y hayas reemplazado los documentos con PUT. Envía sus IDs e incluye un documento de cada tipo requerido, sin repetir tipos.',
   })
-  @ApiParam({ name: 'id', type: Number, example: 21 })
-  @ApiOkResponse({
-    description: 'Postulación actualizada.',
-    type: PostulacionRespuestaDto,
+  enviarVerificacion(
+    @CurrentUser() user: UsuarioAutenticado,
+    @Body() dto: EnviarVerificacionDto,
+  ) {
+    return this.organizaciones.enviarVerificacion(user.sub, dto);
+  }
+}
+
+@ApiTags('Administración')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, PermissionsGuard)
+@Permissions('admin:administrar')
+@Controller('admin/verificaciones')
+export class VerificacionesAdminController {
+  constructor(private readonly organizaciones: OrganizacionesService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'Listar solicitudes de verificación de organizaciones',
+    description:
+      'Consulta las solicitudes que las organizaciones enviaron para verificar su identidad y documentación. Devuelve cada solicitud con su estado y un resumen de la organización, ordenadas de la más antigua a la más reciente.',
   })
-  @ApiBadRequestResponse({ description: 'ID o estado enviado inválido.' })
-  @ApiForbiddenResponse({
-    description: 'Solo una organización puede cambiar estados.',
+  @ApiQuery({
+    name: 'estado',
+    required: false,
+    enum: EstadoVerificacion,
+    description: 'Filtra las solicitudes por su estado de verificación.',
+  })
+  listar(@Query() query: FiltroVerificacionDto) {
+    return this.organizaciones.listarVerificaciones(query.estado);
+  }
+
+  @Get(':id')
+  @ApiOperation({
+    summary: 'Consultar el detalle de una solicitud de verificación',
+  })
+  @ApiParam({
+    name: 'id',
+    format: 'uuid',
+    description:
+      'ID de la solicitud de verificación. Cópialo del campo id de un elemento en content[] de GET /api/v1/admin/verificaciones.',
+  })
+  obtener(@Param('id', ParseUUIDPipe) id: string) {
+    return this.organizaciones.obtenerVerificacion(id);
+  }
+
+  @Get(':id/documentos/:docId')
+  @ApiOperation({
+    summary: 'Consultar un documento adjunto a la solicitud',
+    description:
+      'Devuelve los metadatos del documento y una referencia de descarga simulada. Actualmente no se almacena ni se entrega el archivo PDF real.',
+  })
+  @ApiParam({
+    name: 'id',
+    format: 'uuid',
+    description:
+      'ID de la solicitud de verificación, tomado de content[].id en GET /api/v1/admin/verificaciones.',
+  })
+  @ApiParam({
+    name: 'docId',
+    format: 'uuid',
+    description:
+      'ID del documento adjunto, tomado de documentos[].documentoId o documentos[].documento.id en GET /api/v1/admin/verificaciones/{id}.',
   })
   @ApiNotFoundResponse({
-    description: 'La postulación no existe o no pertenece a esta organización.',
+    description: 'La solicitud no existe o el documento no pertenece a ella.',
   })
-  @ApiConflictResponse({
-    description: 'Transición inválida, vacantes agotadas o cambio concurrente.',
-  })
-  cambiarEstadoPostulacion(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: CambiarEstadoDto,
-    @CurrentUser() user: UsuarioAutenticado,
+  obtenerDocumento(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('docId', ParseUUIDPipe) docId: string,
   ) {
-    return this.postulaciones.cambiarEstado(user.sub, id, dto);
+    return this.organizaciones.obtenerDocumentoVerificacion(id, docId);
+  }
+
+  @Patch(':id/aprobacion')
+  @ApiOperation({
+    summary: 'Aprobar una solicitud de verificación',
+    description:
+      'Aprueba la solicitud indicada. No requiere cuerpo ni observaciones.',
+  })
+  @ApiParam({
+    name: 'id',
+    format: 'uuid',
+    description:
+      'ID de la solicitud, tomado del campo id en content[] de GET /api/v1/admin/verificaciones.',
+  })
+  aprobar(@Param('id', ParseUUIDPipe) id: string) {
+    return this.organizaciones.resolverVerificacion(id, 'aprobacion');
+  }
+
+  @Patch(':id/correcciones')
+  @ApiOperation({
+    summary: 'Solicitar correcciones para una solicitud de verificación',
+    description:
+      'Cambia el estado de la solicitud a REQUIERE_CORRECCIONES y envía las observaciones a la organización.',
+  })
+  @ApiParam({
+    name: 'id',
+    format: 'uuid',
+    description:
+      'ID de solicitud, tomado de content[].id en GET /api/v1/admin/verificaciones.',
+  })
+  solicitarCorrecciones(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ResolverVerificacionDto,
+  ) {
+    return this.organizaciones.resolverVerificacion(
+      id,
+      'correcciones',
+      dto.observaciones,
+    );
+  }
+
+  @Patch(':id/rechazo')
+  @ApiOperation({
+    summary: 'Rechazar una solicitud de verificación',
+    description:
+      'Marca la solicitud como RECHAZADA y suspende la cuenta de la organización. Envía las observaciones del rechazo.',
+  })
+  @ApiParam({
+    name: 'id',
+    format: 'uuid',
+    description:
+      'ID de solicitud, tomado de content[].id en GET /api/v1/admin/verificaciones.',
+  })
+  rechazar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ResolverVerificacionDto,
+  ) {
+    return this.organizaciones.resolverVerificacion(
+      id,
+      'rechazo',
+      dto.observaciones,
+    );
   }
 }

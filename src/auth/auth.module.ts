@@ -3,14 +3,16 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
-import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { AuthRateLimitService } from './auth-rate-limit.service.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { PasswordService } from './password.service.js';
-import { RolesGuard } from '../authorization/roles.guard.js';
-import { PermissionsGuard } from '../authorization/permissions.guard.js';
+import { PermissionsGuard } from './guards/permissions.guard.js';
+import { PrismaModule } from '../database/prisma.module.js';
 
 @Module({
   imports: [
     ConfigModule,
+    PrismaModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -26,12 +28,12 @@ import { PermissionsGuard } from '../authorization/permissions.guard.js';
         })(),
         signOptions: {
           expiresIn: '1h',
-          issuer: 'pasantias-mvp-api',
-          audience: 'pasantias-mvp-client',
+          issuer: 'tw1-api-experiencia',
+          audience: 'tw1-experiencia-client',
         },
         verifyOptions: {
-          issuer: 'pasantias-mvp-api',
-          audience: 'pasantias-mvp-client',
+          issuer: 'tw1-api-experiencia',
+          audience: 'tw1-experiencia-client',
         },
       }),
     }),
@@ -39,11 +41,11 @@ import { PermissionsGuard } from '../authorization/permissions.guard.js';
   controllers: [AuthController],
   providers: [
     AuthService,
+    AuthRateLimitService,
     PasswordService,
     JwtAuthGuard,
-    RolesGuard,
     PermissionsGuard,
   ],
-  exports: [JwtModule, JwtAuthGuard, RolesGuard, PermissionsGuard],
+  exports: [JwtModule, PasswordService, JwtAuthGuard, PermissionsGuard],
 })
 export class AuthModule {}

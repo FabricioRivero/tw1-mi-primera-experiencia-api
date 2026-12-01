@@ -1,0 +1,2 @@
+ALTER TYPE "EstadoPostulacionSistema"
+RENAME VALUE 'RECIBIDA' TO 'ENVIADA';

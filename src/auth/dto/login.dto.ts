@@ -5,7 +5,7 @@ export class LoginDto {
   @ApiProperty({ example: 'estudiante@ejemplo.com' })
   @IsEmail()
   @MaxLength(254)
-  email!: string;
+  correo!: string;
 
   @ApiProperty({
     example: 'UnaClave-larga-123',

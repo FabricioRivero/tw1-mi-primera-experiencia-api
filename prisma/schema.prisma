@@ -8,20 +8,31 @@ datasource db {
 }
 
 model Usuario {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique @db.VarChar(254)
-  passwordHash String   @db.VarChar(255)
-  createdAt    DateTime @default(now())
-  rolId        Int
+  id             Int          @id @default(autoincrement())
+  publicId       String       @unique @default(uuid()) @db.Uuid
+  email          String       @unique @db.VarChar(254)
+  nombrePublico  String?      @db.VarChar(150)
+  passwordHash   String       @db.VarChar(255)
+  createdAt      DateTime     @default(now())
+  estadoCuenta   EstadoCuenta @default(ACTIVA)
+  bloqueadoHasta DateTime?
 
-  rol          Rol           @relation(fields: [rolId], references: [id], onDelete: Restrict)
-  candidato    Candidato?
-  organizacion Organizacion?
+  rolId Int?
+  rol   Rol? @relation(fields: [rolId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  candidato           Candidato?
+  organizacion        Organizacion?
+  notificaciones      Notificacion[]
+  denunciasReportadas Denuncia[]                   @relation("DenunciaReportante")
+  estadosCambiados    HistorialEstadoPostulacion[]
+  tokensRevocados     TokenRevocado[]
+
+  @@index([rolId])
 }
 
 model Rol {
   id          Int      @id @default(autoincrement())
-  nombre      String   @unique @db.VarChar(40)
+  nombre      String   @unique @db.VarChar(50)
   descripcion String?  @db.VarChar(150)
   createdAt   DateTime @default(now())
 
@@ -41,96 +52,508 @@ model RolPermiso {
   rolId     Int
   permisoId Int
 
-  rol     Rol     @relation(fields: [rolId], references: [id], onDelete: Cascade)
-  permiso Permiso @relation(fields: [permisoId], references: [id], onDelete: Cascade)
+  rol     Rol     @relation(fields: [rolId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  permiso Permiso @relation(fields: [permisoId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   @@id([rolId, permisoId])
+  @@index([permisoId])
 }
 
 model Candidato {
-  id        Int      @id @default(autoincrement())
-  usuarioId Int      @unique
-  nombres   String   @db.VarChar(100)
-  apellidos String   @db.VarChar(100)
-  createdAt DateTime @default(now())
+  id                 String                @id @default(uuid()) @db.Uuid
+  usuarioId          Int                   @unique
+  nombres            String                @db.VarChar(100)
+  apellidos          String                @db.VarChar(100)
+  telefono           String?               @db.VarChar(20)
+  universidadId      String?               @db.Uuid
+  carreraId          String?               @db.Uuid
+  estadoAcademico    EstadoAcademico?
+  periodoTipo        TipoPeriodoAcademico?
+  periodoNumero      Int?
+  anioEgreso         Int?
+  anioTitulacion     Int?
+  ciudadId           String?               @db.Uuid
+  habilidadIds       String[]              @default([])
+  otrasHabilidades   String?
+  experienciaEstado  RespuestaSeccion      @default(SIN_RESPONDER)
+  proyectosEstado    RespuestaSeccion      @default(SIN_RESPONDER)
+  voluntariadoEstado RespuestaSeccion      @default(SIN_RESPONDER)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
 
   usuario       Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  items         ItemPerfil[]
+  documentos    Documento[]  @relation("DocumentosCandidato")
   postulaciones Aplicacion[]
+  invitaciones  Invitacion[]
+  denuncias     Denuncia[]   @relation("DenunciaCandidato")
+
+  @@index([carreraId, ciudadId, estadoAcademico])
 }
 
 model Organizacion {
-  id        Int      @id @default(autoincrement())
-  usuarioId Int      @unique
-  nombre    String   @db.VarChar(160)
-  createdAt DateTime @default(now())
+  id                  String             @id @default(uuid()) @db.Uuid
+  usuarioId           Int                @unique
+  razonSocial         String             @db.VarChar(200)
+  tipoOrganizacionId  String?            @db.Uuid
+  rubroId             String?            @db.Uuid
+  nit                 String?            @unique @db.VarChar(30)
+  correoInstitucional String             @db.VarChar(254)
+  telefono            String             @db.VarChar(30)
+  ciudadId            String?            @db.Uuid
+  representante       String             @db.VarChar(150)
+  estadoVerificacion  EstadoVerificacion @default(PENDIENTE_DE_VERIFICACION)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
-  usuario Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  ofertas Oferta[]
+  usuario             Usuario                 @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  documentos          Documento[]             @relation("DocumentosOrganizacion")
+  solicitudes         SolicitudVerificacion[]
+  ofertas             Oportunidad[]
+  denunciasReportadas Denuncia[]              @relation("DenunciaOrganizacion")
+
+  @@index([estadoVerificacion])
 }
 
-model Categoria {
-  id        Int      @id @default(autoincrement())
-  nombre    String   @unique @db.VarChar(60)
-  createdAt DateTime @default(now())
+model Catalogo {
+  id            String         @id @default(uuid()) @db.Uuid
+  tipo          TipoCatalogo
+  tipoHabilidad TipoHabilidad?
+  nombre        String         @db.VarChar(150)
+  descripcion   String?        @db.VarChar(500)
+  parentId      String?        @db.Uuid
+  activo        Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
-  ofertas Oferta[]
+  parent   Catalogo?  @relation("CatalogoJerarquia", fields: [parentId], references: [id], onDelete: Restrict)
+  children Catalogo[] @relation("CatalogoJerarquia")
+
+  @@unique([tipo, nombre, parentId])
+  @@index([tipo, activo])
 }
 
-model Oferta {
-  id             Int          @id @default(autoincrement())
-  organizacionId Int
-  categoriaId    Int
-  titulo         String       @db.VarChar(120)
-  descripcion    String       @db.VarChar(2000)
-  modalidad      Modalidad
-  ubicacion      String       @db.VarChar(160)
-  vacantes       Int
-  fechaLimite    DateTime     @db.Date
-  estado         EstadoOferta @default(ABIERTA)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+model ItemPerfil {
+  id          String         @id @default(uuid()) @db.Uuid
+  candidatoId String         @db.Uuid
+  tipo        TipoItemPerfil
+  datos       Json
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
-  organizacion  Organizacion @relation(fields: [organizacionId], references: [id], onDelete: Restrict)
-  categoria     Categoria    @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
-  postulaciones Aplicacion[]
+  candidato Candidato @relation(fields: [candidatoId], references: [id], onDelete: Cascade)
+
+  @@index([candidatoId, tipo])
+}
+
+model Documento {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tipoDocumentoId    String   @db.Uuid
+  nombreArchivo      String   @db.VarChar(255)
+  rutaAlmacenamiento String   @db.VarChar(500)
+  tamanioBytes       Int
+  formato            String   @db.VarChar(20)
+  esCV               Boolean  @default(false)
+  candidatoId        String?  @db.Uuid
+  organizacionId     String?  @db.Uuid
+  fechaCarga         DateTime @default(now())
+
+  candidato      Candidato?              @relation("DocumentosCandidato", fields: [candidatoId], references: [id], onDelete: Cascade)
+  organizacion   Organizacion?           @relation("DocumentosOrganizacion", fields: [organizacionId], references: [id], onDelete: Cascade)
+  verificaciones DocumentoVerificacion[]
+
+  @@index([candidatoId])
+  @@index([organizacionId])
+}
+
+model SolicitudVerificacion {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizacionId String             @db.Uuid
+  estado         EstadoVerificacion @default(PENDIENTE_DE_VERIFICACION)
+  observaciones  String?
+  fechaEnvio     DateTime           @default(now())
+  fechaRevision  DateTime?
+
+  organizacion Organizacion            @relation(fields: [organizacionId], references: [id], onDelete: Cascade)
+  documentos   DocumentoVerificacion[]
+
+  @@index([estado, fechaEnvio])
+  @@index([organizacionId, fechaEnvio])
+}
+
+model DocumentoVerificacion {
+  solicitudId String @db.Uuid
+  documentoId String @db.Uuid
+
+  solicitud SolicitudVerificacion @relation(fields: [solicitudId], references: [id], onDelete: Cascade)
+  documento Documento             @relation(fields: [documentoId], references: [id], onDelete: Cascade)
+
+  @@id([solicitudId, documentoId])
+}
+
+model Oportunidad {
+  id                       String       @id @default(uuid()) @db.Uuid
+  organizacionId           String       @db.Uuid
+  titulo                   String       @db.VarChar(200)
+  descripcion              String       @db.VarChar(5000)
+  tipoOportunidadId        String       @db.Uuid
+  carreraIds               String[]     @default([])
+  abiertaATodasLasCarreras Boolean      @default(false)
+  modalidadId              String       @db.Uuid
+  ubicacionId              String       @db.Uuid
+  vacantes                 Int
+  fechaLimite              DateTime
+  esRemunerada             Boolean      @default(false)
+  monto                    Decimal?     @db.Decimal(12, 2)
+  duracion                 String?      @db.VarChar(100)
+  horario                  String?      @db.VarChar(200)
+  horasSemanales           Int?
+  fechaInicioEstimada      DateTime?
+  beneficios               String?
+  estado                   EstadoOferta @default(ABIERTA)
+  suspendidaPorModeracion  Boolean      @default(false)
+  cerradaPorVacantes       Boolean      @default(false)
+  version                  Int          @default(1)
+  fechaPublicacion         DateTime     @default(now())
+  vacantesCubiertas        Int          @default(0)
+  plazoRenovacionHasta     DateTime?
+  createdAt                DateTime     @default(now())
+  updatedAt                DateTime     @updatedAt
+
+  organizacion          Organizacion          @relation(fields: [organizacionId], references: [id], onDelete: Cascade)
+  requisitos            RequisitoOferta[]
+  documentosSolicitados DocumentoSolicitado[]
+  historial             HistorialOferta[]
+  postulaciones         Aplicacion[]
+  invitaciones          Invitacion[]
+  denuncias             Denuncia[]
 
   @@index([estado, fechaLimite])
-  @@index([organizacionId, createdAt])
-  @@index([categoriaId, estado])
+  @@index([organizacionId, estado])
+  @@index([tipoOportunidadId, modalidadId, ubicacionId])
+}
+
+model RequisitoOferta {
+  id            String                 @id @default(uuid()) @db.Uuid
+  ofertaId      String                 @db.Uuid
+  tipo          TipoRequisito
+  descripcion   String                 @db.VarChar(1000)
+  valorEsperado String?
+  habilidadId   String?                @db.Uuid
+  clasificacion ClasificacionRequisito
+
+  oferta Oportunidad @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+
+  @@index([ofertaId, clasificacion])
+}
+
+model DocumentoSolicitado {
+  ofertaId        String  @db.Uuid
+  tipoDocumentoId String  @db.Uuid
+  obligatorio     Boolean @default(false)
+
+  oferta Oportunidad @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+
+  @@id([ofertaId, tipoDocumentoId])
+}
+
+model HistorialOferta {
+  id                 String   @id @default(uuid()) @db.Uuid
+  ofertaId           String   @db.Uuid
+  version            Int
+  fechaCambio        DateTime @default(now())
+  campoModificado    String   @db.VarChar(100)
+  valorAnterior      String?
+  valorNuevo         String?
+  esCambioSustancial Boolean  @default(false)
+
+  oferta Oportunidad @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+
+  @@index([ofertaId, version])
 }
 
 model Aplicacion {
-  id               Int               @id @default(autoincrement())
-  candidatoId      Int
-  ofertaId         Int
-  estado           EstadoPostulacion @default(ENVIADA)
-  fechaPostulacion DateTime          @default(now())
+  id               String                   @id @default(uuid()) @db.Uuid
+  candidatoId      String                   @db.Uuid
+  ofertaId         String                   @db.Uuid
+  invitacionId     String?                  @unique @db.Uuid
+  fechaPostulacion DateTime                 @default(now())
+  estado           EstadoPostulacionSistema @default(ENVIADA)
+  versionOferta    Int
+  datosEnviados    Json
+  origen           OrigenPostulacion        @default(DIRECTA)
+  oculta           Boolean                  @default(false)
 
-  candidato Candidato @relation(fields: [candidatoId], references: [id], onDelete: Restrict)
-  oferta    Oferta    @relation(fields: [ofertaId], references: [id], onDelete: Restrict)
+  candidato   Candidato                    @relation(fields: [candidatoId], references: [id], onDelete: Cascade)
+  oferta      Oportunidad                  @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  invitacion  Invitacion?                  @relation(fields: [invitacionId], references: [id], onDelete: SetNull)
+  documentos  PostulacionDocumento[]
+  historial   HistorialEstadoPostulacion[]
+  entrevistas Entrevista[]
 
   @@unique([candidatoId, ofertaId])
-  @@index([ofertaId, estado])
-  @@index([candidatoId, fechaPostulacion])
+  @@index([candidatoId, ofertaId, estado])
+  @@index([ofertaId, origen, estado])
 }
 
-enum Modalidad {
-  PRESENCIAL
-  HIBRIDA
-  VIRTUAL
+model PostulacionDocumento {
+  id              String   @id @default(uuid()) @db.Uuid
+  postulacionId   String   @db.Uuid
+  tipoDocumentoId String   @db.Uuid
+  nombreArchivo   String   @db.VarChar(255)
+  rutaCopia       String   @db.VarChar(500)
+  fechaEnvio      DateTime @default(now())
+
+  postulacion Aplicacion @relation(fields: [postulacionId], references: [id], onDelete: Cascade)
+
+  @@index([postulacionId])
+}
+
+model HistorialEstadoPostulacion {
+  id             String                    @id @default(uuid()) @db.Uuid
+  postulacionId  String                    @db.Uuid
+  estadoAnterior EstadoPostulacionSistema?
+  estadoNuevo    EstadoPostulacionSistema
+  fechaCambio    DateTime                  @default(now())
+  cambiadoPorId  Int
+
+  postulacion Aplicacion @relation(fields: [postulacionId], references: [id], onDelete: Cascade)
+  cambiadoPor Usuario    @relation(fields: [cambiadoPorId], references: [id], onDelete: Restrict)
+
+  @@index([postulacionId, fechaCambio])
+}
+
+model Entrevista {
+  id            String              @id @default(uuid()) @db.Uuid
+  postulacionId String              @db.Uuid
+  fecha         DateTime            @db.Date
+  hora          String              @db.VarChar(5)
+  modalidad     ModalidadEntrevista
+  enlaceReunion String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  postulacion Aplicacion @relation(fields: [postulacionId], references: [id], onDelete: Cascade)
+
+  @@unique([postulacionId])
+  @@index([postulacionId, fecha])
+}
+
+model Invitacion {
+  id             String           @id @default(uuid()) @db.Uuid
+  ofertaId       String           @db.Uuid
+  candidatoId    String           @db.Uuid
+  estado         EstadoInvitacion @default(PENDIENTE)
+  fechaEnvio     DateTime         @default(now())
+  fechaRespuesta DateTime?
+
+  oferta      Oportunidad @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  candidato   Candidato   @relation(fields: [candidatoId], references: [id], onDelete: Cascade)
+  postulacion Aplicacion?
+
+  @@unique([ofertaId, candidatoId])
+  @@index([candidatoId, estado])
+  @@index([ofertaId, estado])
+}
+
+model Notificacion {
+  id        String           @id @default(uuid()) @db.Uuid
+  usuarioId Int
+  tipo      TipoNotificacion
+  mensaje   String           @db.VarChar(1000)
+  fecha     DateTime         @default(now())
+  leida     Boolean          @default(false)
+  enlace    String           @db.VarChar(500)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, leida, fecha])
+}
+
+model Denuncia {
+  id                        String         @id @default(uuid()) @db.Uuid
+  motivo                    String         @db.VarChar(200)
+  descripcion               String         @db.VarChar(2000)
+  fecha                     DateTime       @default(now())
+  estado                    EstadoDenuncia @default(PENDIENTE)
+  tipo                      TipoDenuncia
+  reportanteUsuarioId       Int
+  organizacionDenuncianteId String?        @db.Uuid
+  ofertaId                  String?        @db.Uuid
+  candidatoId               String?        @db.Uuid
+  resolucion                String?
+  fechaResolucion           DateTime?
+
+  reportante   Usuario       @relation("DenunciaReportante", fields: [reportanteUsuarioId], references: [id], onDelete: Restrict)
+  organizacion Organizacion? @relation("DenunciaOrganizacion", fields: [organizacionDenuncianteId], references: [id], onDelete: Cascade)
+  oferta       Oportunidad?  @relation(fields: [ofertaId], references: [id], onDelete: Cascade)
+  candidato    Candidato?    @relation("DenunciaCandidato", fields: [candidatoId], references: [id], onDelete: Cascade)
+
+  @@index([tipo, estado, fecha])
+  @@index([organizacionDenuncianteId, candidatoId, estado])
+}
+
+enum TipoLimiteAuth {
+  LOGIN
+  REGISTRO
+}
+
+model VentanaLimiteAuth {
+  tipo          TipoLimiteAuth
+  ip            String         @db.VarChar(80)
+  inicioVentana DateTime
+  solicitudes   Int            @default(0)
+
+  @@id([tipo, ip])
+  @@index([inicioVentana])
+}
+
+model IntentoLogin {
+  id       String   @id @default(uuid()) @db.Uuid
+  email    String   @db.VarChar(254)
+  ip       String?  @db.VarChar(80)
+  correcto Boolean  @default(false)
+  fecha    DateTime @default(now())
+
+  @@index([email, correcto, fecha])
+}
+
+model TokenRevocado {
+  id        String   @id @db.Uuid
+  usuarioId Int
+  expira    DateTime
+  createdAt DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([expira])
+  @@index([usuarioId, createdAt])
+}
+
+enum EstadoCuenta {
+  ACTIVA
+  SUSPENDIDA
+}
+
+enum EstadoAcademico {
+  ESTUDIANTE_ACTIVO
+  EGRESADO
+  TITULADO
+}
+
+enum TipoPeriodoAcademico {
+  SEMESTRE
+  ANIO
+}
+
+enum RespuestaSeccion {
+  SIN_RESPONDER
+  NINGUNA
+  TIENE
+}
+
+enum EstadoVerificacion {
+  PENDIENTE_DE_VERIFICACION
+  REQUIERE_CORRECCIONES
+  VERIFICADA
+  RECHAZADA
+  SUSPENDIDA
+}
+
+enum TipoCatalogo {
+  UNIVERSIDAD
+  CARRERA
+  CIUDAD
+  DEPARTAMENTO
+  TIPO_OPORTUNIDAD
+  MODALIDAD
+  HABILIDAD
+  TIPO_ORGANIZACION
+  RUBRO
+  TIPO_DOCUMENTO
+}
+
+enum TipoHabilidad {
+  HABILIDAD
+  CONOCIMIENTO
+}
+
+enum TipoItemPerfil {
+  EXPERIENCIA
+  PROYECTO
+  VOLUNTARIADO
 }
 
 enum EstadoOferta {
   ABIERTA
+  PAUSADA
   CERRADA
 }
 
-enum EstadoPostulacion {
+enum TipoRequisito {
+  ACADEMICO
+  CONOCIMIENTO
+  HABILIDAD
+  EXPERIENCIA
+}
+
+enum ClasificacionRequisito {
+  EXCLUYENTE
+  EVALUACION_HUMANA
+  DESEABLE
+}
+
+enum EstadoPostulacionSistema {
   ENVIADA
   EN_REVISION
+  PRESELECCIONADA
+  EN_ENTREVISTA
   SELECCIONADA
   ACEPTADA
   NO_SELECCIONADA
   RECHAZO_LA_OFERTA
   RETIRADA
+}
+
+enum OrigenPostulacion {
+  DIRECTA
+  INVITACION
+}
+
+enum ModalidadEntrevista {
+  PRESENCIAL
+  VIRTUAL
+}
+
+enum EstadoInvitacion {
+  PENDIENTE
+  ACEPTADA
+  RECHAZADA
+  VENCIDA
+}
+
+enum TipoNotificacion {
+  INVITACION_RECIBIDA
+  ESTADO_DE_POSTULACION
+  POSTULACION_ENVIADA
+  ENTREVISTA_PROGRAMADA
+  NUEVA_POSTULACION
+  OFERTA_CREADA
+  RECHAZO_DE_OFERTA
+  VACANTES_CUBIERTAS
+  PLAZO_DE_RENOVACION
+  OFERTA_CERRADA
+  RESULTADO_DE_VERIFICACION
+}
+
+enum EstadoDenuncia {
+  PENDIENTE
+  EN_INVESTIGACION
+  RESUELTA
+  DESESTIMADA
+}
+
+enum TipoDenuncia {
+  OFERTA
+  CANDIDATO
 }

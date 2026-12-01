@@ -1,7 +1,12 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiInternalServerErrorResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AppService } from './app.service.js';
-import { PUBLIC_ACCESS } from './common/swagger/role-docs.js';
+import { EJEMPLO_ESTADO_API } from './app.swagger-examples.js';
 
 @ApiTags('Estado de la API')
 @Controller()
@@ -10,12 +15,14 @@ export class AppController {
 
   @Get()
   @ApiOperation({
-    summary: 'Comprobar que la API está disponible',
-    description: `${PUBLIC_ACCESS}\n\nNo necesita parámetros. Devuelve un texto de confirmación.`,
+    summary: 'Verificar que la API está disponible',
   })
   @ApiOkResponse({
-    description: 'API disponible.',
-    schema: { example: 'Hello World!' },
+    description: 'La API está activa.',
+    schema: { type: 'string', example: EJEMPLO_ESTADO_API },
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Error interno del servidor',
   })
   getHello(): string {
     return this.appService.getHello();

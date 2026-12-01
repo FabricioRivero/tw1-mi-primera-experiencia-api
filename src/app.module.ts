@@ -1,36 +1,41 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaModule } from './database/prisma.module.js';
-import { CategoriasModule } from './categorias/categorias.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CatalogosModule } from './catalogos/catalogos.module.js';
+import { CandidatosModule } from './candidatos/candidatos.module.js';
 import { OfertasModule } from './ofertas/ofertas.module.js';
 import { PostulacionesModule } from './postulaciones/postulaciones.module.js';
-import { CandidatosModule } from './candidatos/candidatos.module.js';
+import { CandidatoPostulacionModule } from './candidato-postulacion/candidato-postulacion.module.js';
+import { OrganizacionPostulacionModule } from './organizacion-postulacion/organizacion-postulacion.module.js';
 import { OrganizacionesModule } from './organizaciones/organizaciones.module.js';
+import { OrganizacionCandidatosModule } from './organizacion-candidatos/organizacion-candidatos.module.js';
+import { InvitacionesModule } from './invitaciones/invitaciones.module.js';
+import { EntrevistasModule } from './entrevistas/entrevistas.module.js';
+import { NotificacionesModule } from './notificaciones/notificaciones.module.js';
 import { AdministracionModule } from './administracion/administracion.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
-    // PrismaModule exporta el cliente reutilizable para los módulos de dominio.
     PrismaModule,
-    CategoriasModule,
     AuthModule,
+    CatalogosModule,
+    CandidatosModule,
     OfertasModule,
     PostulacionesModule,
-    CandidatosModule,
+    CandidatoPostulacionModule,
+    OrganizacionPostulacionModule,
     OrganizacionesModule,
+    OrganizacionCandidatosModule,
+    InvitacionesModule,
+    EntrevistasModule,
+    NotificacionesModule,
     AdministracionModule,
   ],
   controllers: [AppController],
-  providers: [
-    AppService,
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
-  ],
+  providers: [AppService],
 })
 export class AppModule {}
