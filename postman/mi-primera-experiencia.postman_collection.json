@@ -1,0 +1,4142 @@
+{
+  "info": {
+    "name": "Mi Primera Experiencia API",
+    "description": "Colección derivada de los controladores de la API (NestJS). Ver postman/README.md para el orden de uso y las cuentas demo del seed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminCorreo",
+      "value": "admin@ejemplo.com",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ofertaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postulacionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "candidatoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "documentoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "itemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invitacionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "entrevistaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "organizacionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "denunciaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "usuarioId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "catalogoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "habilidadLibreId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 · Flujo completo (ejecutar en orden)",
+      "description": "Login de organización → crear oferta → login de postulante → completar perfil (requisito para postular) → validación previa → postular → ver postulaciones. Puede ejecutarse completo con el Collection Runner; cada corrida crea una oferta nueva.",
+      "item": [
+        {
+          "name": "1. Login organización",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Guarda el JWT en la variable {{token}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"organizacion@ejemplo.com\",\n  \"password\": \"Organizacion-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set(\"token\", token);",
+                  "if (pm.environment.name) { pm.environment.set(\"token\", token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Crear oferta (organización)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me/ofertas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me",
+                "ofertas"
+              ]
+            },
+            "description": "Guarda el id de la oferta creada en {{ofertaId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Pasantía de soporte técnico {{$timestamp}}\",\n  \"descripcion\": \"Apoyo al área de soporte técnico y mantenimiento de equipos de la organización.\",\n  \"tipoOportunidadId\": \"00000000-0000-4000-8000-00000000a401\",\n  \"abiertaATodasLasCarreras\": true,\n  \"modalidadId\": \"00000000-0000-4000-8000-00000000a501\",\n  \"ubicacionId\": \"00000000-0000-4000-8000-00000000a201\",\n  \"vacantes\": 2,\n  \"fechaLimite\": \"2027-06-30\",\n  \"esRemunerada\": true,\n  \"monto\": 1500,\n  \"duracion\": \"3 meses\",\n  \"horario\": \"Lunes a viernes, 08:30 a 12:30\",\n  \"horasSemanales\": 20,\n  \"fechaInicioEstimada\": \"2027-07-15\",\n  \"beneficios\": \"Certificado de pasantía y mentoría.\",\n  \"requisitos\": [\n    {\n      \"tipo\": \"CONOCIMIENTO\",\n      \"descripcion\": \"Conocimientos básicos de bases de datos.\",\n      \"habilidadId\": \"00000000-0000-4000-8000-00000000a603\",\n      \"clasificacion\": \"DESEABLE\"\n    }\n  ],\n  \"documentosSolicitados\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"ofertaId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"ofertaId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Login postulante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Guarda el JWT en la variable {{token}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"postulante@ejemplo.com\",\n  \"password\": \"Postulante-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set(\"token\", token);",
+                  "if (pm.environment.name) { pm.environment.set(\"token\", token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Completar perfil del postulante",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me"
+              ]
+            },
+            "description": "La postulación exige universidad, carrera, ciudad, estado académico, una habilidad y responder Experiencia, Proyectos y Voluntariado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"70000000\",\n  \"universidadId\": \"00000000-0000-4000-8000-00000000a001\",\n  \"carreraId\": \"00000000-0000-4000-8000-00000000a101\",\n  \"estadoAcademico\": \"ESTUDIANTE_ACTIVO\",\n  \"periodoTipo\": \"SEMESTRE\",\n  \"periodoNumero\": 4,\n  \"ciudadId\": \"00000000-0000-4000-8000-00000000a201\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 200\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"candidatoId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"candidatoId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Agregar habilidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/habilidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "habilidades"
+              ]
+            },
+            "description": "Responde 409 si la habilidad ya estaba agregada (segunda corrida).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habilidadId\": \"00000000-0000-4000-8000-00000000a601\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201 o 409\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201,409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Responder sección Experiencia",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/experiencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "experiencia"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"respuesta\": \"NINGUNA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 200\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Responder sección Proyectos",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "proyectos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"respuesta\": \"NINGUNA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 200\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Responder sección Voluntariado",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/voluntariado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "voluntariado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"respuesta\": \"NINGUNA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 200\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Validación previa de postulación",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/postulaciones/validacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "postulaciones",
+                "validacion"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 200\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});",
+                  "pm.test(\"El perfil cumple los requisitos\", function () {",
+                  "  pm.expect(pm.response.json().cumple).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Postular a la oferta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "postulaciones"
+              ]
+            },
+            "description": "Guarda el id de la postulación en {{postulacionId}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentoIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"postulacionId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"postulacionId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Ver mis postulaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/postulaciones/me?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postulaciones",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 200\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Login organización (revisar postulantes)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Guarda el JWT en la variable {{token}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"organizacion@ejemplo.com\",\n  \"password\": \"Organizacion-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set(\"token\", token);",
+                  "if (pm.environment.name) { pm.environment.set(\"token\", token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Ver postulaciones de la oferta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/postulaciones?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 200\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Registro, login, sesión y logout.",
+      "item": [
+        {
+          "name": "Login postulante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Guarda el JWT en la variable {{token}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"postulante@ejemplo.com\",\n  \"password\": \"Postulante-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set(\"token\", token);",
+                  "if (pm.environment.name) { pm.environment.set(\"token\", token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login organización",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Guarda el JWT en la variable {{token}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"organizacion@ejemplo.com\",\n  \"password\": \"Organizacion-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set(\"token\", token);",
+                  "if (pm.environment.name) { pm.environment.set(\"token\", token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login organización 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Guarda el JWT en la variable {{token}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"organizacion2@ejemplo.com\",\n  \"password\": \"Organizacion2-2026!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set(\"token\", token);",
+                  "if (pm.environment.name) { pm.environment.set(\"token\", token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login administrador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Guarda el JWT en la variable {{token}}.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{adminCorreo}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const token = pm.response.json().access_token;",
+                  "pm.collectionVariables.set(\"token\", token);",
+                  "if (pm.environment.name) { pm.environment.set(\"token\", token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar candidato",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro/candidato",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro",
+                "candidato"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"nuevo.candidato{{$timestamp}}@ejemplo.com\",\n  \"password\": \"Candidato-Nuevo-2026!\",\n  \"nombres\": \"María\",\n  \"apellidos\": \"Quispe Flores\",\n  \"telefono\": \"70000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrar organización",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro/organizacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro",
+                "organizacion"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"nueva.organizacion{{$timestamp}}@ejemplo.com\",\n  \"password\": \"Organizacion-Nueva-2026!\",\n  \"razonSocial\": \"Organización Nueva Demo\",\n  \"tipoOrganizacionId\": \"00000000-0000-4000-8000-00000000a701\",\n  \"rubroId\": \"00000000-0000-4000-8000-00000000a801\",\n  \"nit\": \"1234567019\",\n  \"correoInstitucional\": \"contacto@nueva-demo.com\",\n  \"telefono\": \"4640000\",\n  \"ciudadId\": \"00000000-0000-4000-8000-00000000a201\",\n  \"representante\": \"Juan Pérez\",\n  \"documentos\": [\n    {\n      \"tipoDocumentoId\": \"00000000-0000-4000-8000-00000000a904\",\n      \"nombreArchivo\": \"registro-legal.pdf\"\n    },\n    {\n      \"tipoDocumentoId\": \"00000000-0000-4000-8000-00000000a905\",\n      \"nombreArchivo\": \"representacion-legal.pdf\"\n    },\n    {\n      \"tipoDocumentoId\": \"00000000-0000-4000-8000-00000000a906\",\n      \"nombreArchivo\": \"constancia-nit.pdf\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Usuario actual",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout (revoca el token)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "General",
+      "description": "Estado de la API y catálogos públicos.",
+      "item": [
+        {
+          "name": "Estado de la API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": []
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: universidades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/universidades?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "universidades"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: carreras",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/carreras?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "carreras"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: ciudades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/ciudades?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "ciudades"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: departamentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/departamentos?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "departamentos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: tipos-oportunidad",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/tipos-oportunidad?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "tipos-oportunidad"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: modalidades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/modalidades?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "modalidades"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: habilidades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/habilidades?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "habilidades"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: tipos-organizacion",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/tipos-organizacion?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "tipos-organizacion"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: rubros",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/rubros?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "rubros"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo: tipos-documento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/tipos-documento?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "tipos-documento"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Organizaciones",
+      "description": "Perfil de la organización autenticada (token de organización) y revisión de verificaciones (token de administrador).",
+      "item": [
+        {
+          "name": "Mi organización",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar mi organización",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"4641111\",\n  \"representante\": \"Ana Gutiérrez\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mis documentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me",
+                "documentos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reemplazar documento",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me/documentos/{{documentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me",
+                "documentos",
+                "{{documentoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoDocumentoId\": \"00000000-0000-4000-8000-00000000a904\",\n  \"nombreArchivo\": \"registro-legal-v2.pdf\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar a verificación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me/verificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me",
+                "verificacion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentoIds\": [\n    \"{{documentoId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Admin] Listar verificaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/verificaciones?estado=PENDIENTE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "verificaciones"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Admin] Ver verificación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/verificaciones/{{organizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "verificaciones",
+                "{{organizacionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Admin] Ver documento de verificación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/verificaciones/{{organizacionId}}/documentos/{{documentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "verificaciones",
+                "{{organizacionId}}",
+                "documentos",
+                "{{documentoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Admin] Aprobar",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/verificaciones/{{organizacionId}}/aprobacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "verificaciones",
+                "{{organizacionId}}",
+                "aprobacion"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Admin] Solicitar correcciones",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/verificaciones/{{organizacionId}}/correcciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "verificaciones",
+                "{{organizacionId}}",
+                "correcciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"observaciones\": \"Falta adjuntar el documento de representación legal.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Admin] Rechazar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/verificaciones/{{organizacionId}}/rechazo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "verificaciones",
+                "{{organizacionId}}",
+                "rechazo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"observaciones\": \"La documentación presentada no corresponde a la entidad.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Ofertas",
+      "description": "Listado público y gestión de ofertas propias (token de organización).",
+      "item": [
+        {
+          "name": "Listar ofertas públicas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver oferta pública (seed)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/00000000-0000-4000-8000-00000000b001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "00000000-0000-4000-8000-00000000b001"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mis ofertas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me/ofertas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me",
+                "ofertas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear oferta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me/ofertas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me",
+                "ofertas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Pasantía de soporte técnico {{$timestamp}}\",\n  \"descripcion\": \"Apoyo al área de soporte técnico y mantenimiento de equipos de la organización.\",\n  \"tipoOportunidadId\": \"00000000-0000-4000-8000-00000000a401\",\n  \"abiertaATodasLasCarreras\": true,\n  \"modalidadId\": \"00000000-0000-4000-8000-00000000a501\",\n  \"ubicacionId\": \"00000000-0000-4000-8000-00000000a201\",\n  \"vacantes\": 2,\n  \"fechaLimite\": \"2027-06-30\",\n  \"esRemunerada\": true,\n  \"monto\": 1500,\n  \"duracion\": \"3 meses\",\n  \"horario\": \"Lunes a viernes, 08:30 a 12:30\",\n  \"horasSemanales\": 20,\n  \"fechaInicioEstimada\": \"2027-07-15\",\n  \"beneficios\": \"Certificado de pasantía y mentoría.\",\n  \"requisitos\": [\n    {\n      \"tipo\": \"CONOCIMIENTO\",\n      \"descripcion\": \"Conocimientos básicos de bases de datos.\",\n      \"habilidadId\": \"00000000-0000-4000-8000-00000000a603\",\n      \"clasificacion\": \"DESEABLE\"\n    }\n  ],\n  \"documentosSolicitados\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"ofertaId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"ofertaId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar oferta",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vacantes\": 3,\n  \"horario\": \"Lunes a viernes, 14:00 a 18:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Historial de versiones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/versiones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "versiones"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pausar oferta",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/pausa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "pausa"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reactivar oferta",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/reactivacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "reactivacion"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Extender plazo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/plazo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "plazo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaLimite\": \"2027-08-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cerrar oferta",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/cierre",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "cierre"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Postulaciones",
+      "description": "Acciones del postulante (token de candidato) y de la organización dueña de la oferta.",
+      "item": [
+        {
+          "name": "Validación previa",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/postulaciones/validacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "postulaciones",
+                "validacion"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Postular",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/postulaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "postulaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentoIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"postulacionId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"postulacionId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mis postulaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/postulaciones/me?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postulaciones",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver postulación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/postulaciones/{{postulacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postulaciones",
+                "{{postulacionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Retirar postulación",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/postulaciones/{{postulacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postulaciones",
+                "{{postulacionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Aceptar oportunidad",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/postulaciones/{{postulacionId}}/aceptacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postulaciones",
+                "{{postulacionId}}",
+                "aceptacion"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar oportunidad",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/postulaciones/{{postulacionId}}/rechazo-oportunidad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postulaciones",
+                "{{postulacionId}}",
+                "rechazo-oportunidad"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver documento de la postulación",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/postulaciones/{{postulacionId}}/documentos/{{documentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postulaciones",
+                "{{postulacionId}}",
+                "documentos",
+                "{{documentoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Organización] Postulaciones de una oferta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/postulaciones?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "postulaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Organización] Cambiar estado",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/postulaciones/{{postulacionId}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postulaciones",
+                "{{postulacionId}}",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"EN_REVISION\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Candidatos",
+      "description": "Perfil del postulante autenticado (token de candidato) y consulta de candidatos por organizaciones.",
+      "item": [
+        {
+          "name": "Mi perfil",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar mi perfil",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telefono\": \"70000000\",\n  \"universidadId\": \"00000000-0000-4000-8000-00000000a001\",\n  \"carreraId\": \"00000000-0000-4000-8000-00000000a101\",\n  \"estadoAcademico\": \"ESTUDIANTE_ACTIVO\",\n  \"periodoTipo\": \"SEMESTRE\",\n  \"periodoNumero\": 4,\n  \"ciudadId\": \"00000000-0000-4000-8000-00000000a201\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar habilidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/habilidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "habilidades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habilidadId\": \"00000000-0000-4000-8000-00000000a601\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar habilidad",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/habilidades/00000000-0000-4000-8000-00000000a601",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "habilidades",
+                "00000000-0000-4000-8000-00000000a601"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar otras habilidades",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/habilidades/otras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "habilidades",
+                "otras"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otrasHabilidades\": \"Trabajo en equipo, Git\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar otras habilidades",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/habilidades/otras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "habilidades",
+                "otras"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Experiencia: listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/experiencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "experiencia"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Experiencia: responder sección",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/experiencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "experiencia"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"respuesta\": \"TIENE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Experiencia: agregar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/experiencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "experiencia"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cargo\": \"Desarrolladora junior\",\n  \"organizacion\": \"Empresa de ejemplo\",\n  \"fechaInicio\": \"2025-02-01\",\n  \"fechaFin\": \"2025-07-31\",\n  \"descripcion\": \"Desarrollo de módulos internos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"itemId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"itemId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Experiencia: actualizar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/experiencia/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "experiencia",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Descripción actualizada del elemento.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Experiencia: eliminar uno",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/experiencia/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "experiencia",
+                "{{itemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Experiencia: eliminar todos",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/experiencia",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "experiencia"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Proyectos: listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "proyectos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Proyectos: responder sección",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "proyectos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"respuesta\": \"TIENE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Proyectos: agregar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "proyectos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Sistema de inventario\",\n  \"descripcion\": \"Aplicación web para administrar inventario.\",\n  \"fechaInicio\": \"2025-03-01\",\n  \"enlace\": \"https://github.com/ejemplo/inventario\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"itemId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"itemId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Proyectos: actualizar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/proyectos/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "proyectos",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Descripción actualizada del elemento.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Proyectos: eliminar uno",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/proyectos/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "proyectos",
+                "{{itemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Proyectos: eliminar todos",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/proyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "proyectos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Voluntariado: listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/voluntariado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "voluntariado"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Voluntariado: responder sección",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/voluntariado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "voluntariado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"respuesta\": \"TIENE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Voluntariado: agregar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/voluntariado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "voluntariado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organizacion\": \"Comunidad de ejemplo\",\n  \"rol\": \"Voluntaria\",\n  \"fechaInicio\": \"2025-01-10\",\n  \"descripcion\": \"Apoyo en talleres de alfabetización digital.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"itemId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"itemId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Voluntariado: actualizar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/voluntariado/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "voluntariado",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Descripción actualizada del elemento.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Voluntariado: eliminar uno",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/voluntariado/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "voluntariado",
+                "{{itemId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Voluntariado: eliminar todos",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/voluntariado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "voluntariado"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mis documentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "documentos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Agregar documento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/documentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "documentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoDocumentoId\": \"00000000-0000-4000-8000-00000000a901\",\n  \"nombreArchivo\": \"cv_maria_quispe.pdf\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"documentoId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"documentoId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reemplazar documento",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/documentos/{{documentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "documentos",
+                "{{documentoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoDocumentoId\": \"00000000-0000-4000-8000-00000000a901\",\n  \"nombreArchivo\": \"cv_maria_quispe_v2.pdf\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar documento",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/me/documentos/{{documentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "me",
+                "documentos",
+                "{{documentoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Organización] Listar candidatos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Organización] Ver candidato",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/{{candidatoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "{{candidatoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Organización] Ver documento de candidato",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/{{candidatoId}}/documentos/{{documentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "{{candidatoId}}",
+                "documentos",
+                "{{documentoId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Invitaciones",
+      "description": "La organización invita a un candidato a una oferta propia; el candidato puede rechazarla.",
+      "item": [
+        {
+          "name": "[Organización] Invitar candidato",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/{{candidatoId}}/invitaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "{{candidatoId}}",
+                "invitaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ofertaId\": \"{{ofertaId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"invitacionId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"invitacionId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Organización] Invitaciones enviadas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me/invitaciones?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me",
+                "invitaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Organización] Eliminar invitación",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/me/invitaciones/{{invitacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "me",
+                "invitaciones",
+                "{{invitacionId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Candidato] Mis invitaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invitaciones/me?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitaciones",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[Candidato] Rechazar invitación",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invitaciones/{{invitacionId}}/rechazo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitaciones",
+                "{{invitacionId}}",
+                "rechazo"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Entrevistas",
+      "description": "Agenda de entrevistas de una postulación.",
+      "item": [
+        {
+          "name": "[Organización] Programar entrevista",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/postulaciones/{{postulacionId}}/entrevistas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postulaciones",
+                "{{postulacionId}}",
+                "entrevistas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"2027-01-15\",\n  \"hora\": \"15:30\",\n  \"modalidad\": \"VIRTUAL\",\n  \"enlaceReunion\": \"https://meet.example.com/entrevista\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"entrevistaId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"entrevistaId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[Organización] Reprogramar entrevista",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/entrevistas/{{entrevistaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "entrevistas",
+                "{{entrevistaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha\": \"2027-01-16\",\n  \"hora\": \"16:00\",\n  \"modalidad\": \"PRESENCIAL\",\n  \"enlaceReunion\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver entrevista",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/entrevistas/{{entrevistaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "entrevistas",
+                "{{entrevistaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar entrevistas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/entrevistas?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "entrevistas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notificaciones",
+      "description": "Notificaciones del usuario autenticado.",
+      "item": [
+        {
+          "name": "Mis notificaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notificaciones?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notificaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Administración",
+      "description": "Denuncias (cualquier usuario con permiso) y panel de administración (token de administrador).",
+      "item": [
+        {
+          "name": "Denunciar oferta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ofertas/{{ofertaId}}/denuncias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ofertas",
+                "{{ofertaId}}",
+                "denuncias"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Información inexacta\",\n  \"descripcion\": \"La información publicada requiere revisión.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Denunciar candidato",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/candidatos/{{candidatoId}}/denuncias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "candidatos",
+                "{{candidatoId}}",
+                "denuncias"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Perfil engañoso\",\n  \"descripcion\": \"Los datos del perfil no coinciden con la documentación.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Denuncias de ofertas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/denuncias-ofertas?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "denuncias-ofertas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Denuncias de candidatos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/denuncias-candidatos?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "denuncias-candidatos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver denuncia de oferta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/denuncias-ofertas/{{denunciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "denuncias-ofertas",
+                "{{denunciaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ver denuncia de candidato",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/denuncias-candidatos/{{denunciaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "denuncias-candidatos",
+                "{{denunciaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Suspender oferta",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/ofertas/{{ofertaId}}/suspension",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "ofertas",
+                "{{ofertaId}}",
+                "suspension"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolucion\": \"Suspendida mientras se revisa la denuncia.\",\n  \"denunciaId\": \"{{denunciaId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Retirar oferta",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/ofertas/{{ofertaId}}/retiro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "ofertas",
+                "{{ofertaId}}",
+                "retiro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolucion\": \"La oferta incumple las reglas del sistema.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reactivar oferta",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/ofertas/{{ofertaId}}/reactivacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "ofertas",
+                "{{ofertaId}}",
+                "reactivacion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolucion\": \"La revisión no encontró incumplimientos.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Desestimar denuncia de oferta",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/denuncias-ofertas/{{denunciaId}}/desestimacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "denuncias-ofertas",
+                "{{denunciaId}}",
+                "desestimacion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolucion\": \"La denuncia no tiene fundamento.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Aprobar denuncia de candidato",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/denuncias-candidatos/{{denunciaId}}/aprobacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "denuncias-candidatos",
+                "{{denunciaId}}",
+                "aprobacion"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rechazar denuncia de candidato",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/denuncias-candidatos/{{denunciaId}}/rechazo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "denuncias-candidatos",
+                "{{denunciaId}}",
+                "rechazo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolucion\": \"La denuncia no tiene fundamento.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar candidatos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/usuarios/candidatos?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                "candidatos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar organizaciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/usuarios/organizaciones?page=1&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                "organizaciones"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Detalle de usuario",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/usuarios/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Suspender usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/usuarios/{{usuarioId}}/suspension",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                "{{usuarioId}}",
+                "suspension"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reactivar usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/usuarios/{{usuarioId}}/reactivacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                "{{usuarioId}}",
+                "reactivacion"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar administradores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/administradores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "administradores"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear administrador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/administradores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "administradores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"admin.soporte{{$timestamp}}@ejemplo.com\",\n  \"password\": \"UnaClave-larga-123\",\n  \"nombre\": \"Administrador de soporte\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar catálogo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalogos/rubros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalogos",
+                "rubros"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear elemento de catálogo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalogos/rubros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalogos",
+                "rubros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Comercio\",\n  \"descripcion\": \"Actividades comerciales.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Respuesta 201\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});",
+                  "const cuerpo = pm.response.json();",
+                  "if (cuerpo && cuerpo.id) {",
+                  "  pm.collectionVariables.set(\"catalogoId\", cuerpo.id);",
+                  "  if (pm.environment.name) { pm.environment.set(\"catalogoId\", cuerpo.id); }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver elemento de catálogo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalogos/rubros/{{catalogoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalogos",
+                "rubros",
+                "{{catalogoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar elemento de catálogo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalogos/rubros/{{catalogoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalogos",
+                "rubros",
+                "{{catalogoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Comercio mayorista y minorista.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Desactivar elemento de catálogo",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalogos/rubros/{{catalogoId}}/desactivacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalogos",
+                "rubros",
+                "{{catalogoId}}",
+                "desactivacion"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reactivar elemento de catálogo",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalogos/rubros/{{catalogoId}}/reactivacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalogos",
+                "rubros",
+                "{{catalogoId}}",
+                "reactivacion"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Habilidades libres propuestas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/habilidades-libres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "habilidades-libres"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Incorporar habilidad libre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/habilidades-libres/{{habilidadLibreId}}/incorporacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "habilidades-libres",
+                "{{habilidadLibreId}}",
+                "incorporacion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"CONOCIMIENTO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

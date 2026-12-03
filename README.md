@@ -132,6 +132,33 @@ pruebas, usa `npm run test:e2e:prepare`. Para detener el contenedor sin borrar
 su volumen, ejecuta
 `docker compose --profile test stop postgres-test`.
 
+## Logging
+
+Un interceptor global registra cada petición HTTP en una línea con fecha y
+hora, método, URL, código de estado, duración y el usuario autenticado (id y
+rol) o `usuario=anónimo`. Las respuestas exitosas se registran como `log`, las
+4xx como `warn` y las 5xx como `error`, con la pila del error. En las
+respuestas con error se agrega el motivo y, fuera de las rutas `/auth`, el
+cuerpo de la petición. Las peticiones rechazadas por un guard o dirigidas a una
+ruta inexistente también se registran.
+
+Los logs nunca incluyen el header `Authorization` ni el cuerpo de las rutas de
+autenticación. En el resto de rutas, los campos con nombres como `password`,
+`contraseña`, `token` o `secret` se reemplazan por `[OCULTO]`. Los logs se ven
+en la consola donde corre la API (por ejemplo, `npm run start:dev`), con el
+contexto `[HTTP]`. La implementación está en
+`src/common/interceptors/http-logging.interceptor.ts`.
+
+## Postman
+
+La carpeta `postman/` contiene la colección de la API, agrupada por módulo y
+con un flujo completo de ejemplo, y un entorno local con `baseUrl` y `token`.
+Para usarla, levanta la API y carga el seed; luego, en Postman, pulsa
+**Import**, selecciona los dos archivos JSON de la carpeta y elige el entorno
+**Mi Primera Experiencia - Local**. Los requests de login guardan el token
+solos. Consulta [postman/README.md](postman/README.md) para el flujo completo y
+las cuentas demo.
+
 ## Organización del código
 
 `src/main.ts` contiene solo el arranque de la aplicación y sus ajustes globales.

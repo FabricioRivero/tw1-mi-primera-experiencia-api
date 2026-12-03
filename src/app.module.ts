@@ -1,5 +1,11 @@
-import { Module } from '@nestjs/common';
+import {
+  MiddlewareConsumer,
+  Module,
+  NestModule,
+  RequestMethod,
+} from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaModule } from './database/prisma.module.js';
@@ -16,6 +22,10 @@ import { InvitacionesModule } from './invitaciones/invitaciones.module.js';
 import { EntrevistasModule } from './entrevistas/entrevistas.module.js';
 import { NotificacionesModule } from './notificaciones/notificaciones.module.js';
 import { AdministracionModule } from './administracion/administracion.module.js';
+import {
+  HttpLoggingInterceptor,
+  registrarPeticionesNoInterceptadas,
+} from './common/interceptors/http-logging.interceptor.js';
 
 @Module({
   imports: [
@@ -36,6 +46,15 @@ import { AdministracionModule } from './administracion/administracion.module.js'
     AdministracionModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_INTERCEPTOR, useClass: HttpLoggingInterceptor },
+  ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer
+      .apply(registrarPeticionesNoInterceptadas)
+      .forRoutes({ path: '*path', method: RequestMethod.ALL });
+  }
+}
